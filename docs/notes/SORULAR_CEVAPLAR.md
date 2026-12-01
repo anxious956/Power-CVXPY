@@ -2507,3 +2507,221 @@ bundan sonra.
 - Yalnız A fazı mı? Evet, üç fazlı hatada yeterli; B-C hatasını görmez (sınır, bilerek).
 - İnverter olsaydı? Akım ~1.2 pu ile sınırlı; 2.4 MVA inverter için ~120 A < 200 A pickup → 51 açmaz
   (elle hesap, simüle edilmedi).
+
+
+## 86. Netto: "0.8 s yavaş değil mi?" Neden 0.8 s çıktı? (30 Kasım 2026)
+
+**Haklı.** 0.8 s'yi seçmedik; **TD = 1'in sonucu**, TD = 1 de PSCAD'in `itoc51` varsayılanı (pickup 5.0 da öyle). Bir
+hız hedefi ya da koordinasyon hesabı yapılmadı.
+- 51 bilerek gecikmeli elemandır; hızlı açma 50'nin (anlık) işi ve devrede 50 yok.
+- Aynı eğri, M = 8.08 (hesap): TD 1 → 0.796 s, 0.5 → 0.398 (PSCAD 0.408), 0.2 → 0.159, 0.1 → 0.080 s.
+- TD ölçeği eğri ailesine bağlı: `itoc51`'in SEL seçeneğindeki 3.88 / 0.0963 sabitleri bizimkinin yaklaşık 1/5'i; aynı
+  akımda TD 1 → 0.157 s. "TD 1" tek başına hızlı ya da yavaş demek değil.
+- 50, hat sonu hatasının %125'ine (2022 A) kurulursa hattın ilk ~%78'ini görür; BARA2 hatası 51'e kalır (hesap).
+- Kesici mekanizması **modellenmedi**: BRK'den 5.5 ms sonra akım sıfır (A fazı). 3-5 çevrim = 50-83 ms eklenirse temizleme
+  ~0.86-0.89 s.
+- ~10 ms'lik fark artık sınandı: kaydedilen Irelay eğri üzerinde integre edilince 0.8060 s (PSCAD 0.8060); yani fark
+  ölçülen akımın yükselme süresi. "Bir çevrim" (16.7 ms) demek doğru değildi.
+- "Zone 1" mesafe rölesi terimi; aşırı akımda en yakın karşılığı 50.
+
+**Düzeltmeler (Claude'un hataları):**
+1. Netto'ya giden mailde "a real overcurrent relay": yanlış anlaşılabilir, bu PSCAD'in röle **bloğu**; kısaltırken
+   "block" kelimesi düştü.
+2. Maildeki iki resim betiğin kurduğu devreden, elle kurulan `r51_hand`'den değil; devre resmi hiç koşmamış kopyadan.
+3. Kesici rengi (kütüphaneden): **kırmızı = kapalı, yeşil = açık**. "Koşmadığı için kırmızı" açıklaması yanlıştı.
+4. PR #72 ve commit metnindeki "all match the calculation": tekrar kapama ve kilitsiz koşular için hesap yapılmadı.
+5. Soru 69'daki pickup 1 A hesabı 4.43 s değil 4.41-4.45 s; PSCAD'in 4.48 s'si t = 0'dan, kaynak yükselirken.
+
+
+## 87. Son toplantının araştırma listesi: dağıtımda mesafe, röle tipleri, 51 / 67, mho / quadrilateral (30 Kasım 2026)
+
+Metni okunan kaynaklar: **[S]** Sinclair, Finney (SEL), Martin, Sharma (Hydro One), "Distance Protection in
+Distribution Systems", IEEE REPC 2013 (selinc.com/api/download/98373). **[P]** PNNL-36067, Mayıs 2024, s. 10-14.
+**[C]** Calero, Guzmán, Benmouyal (SEL), "Adaptive Phase and Ground Quadrilateral Distance Elements", 2009, gözden
+geçirilmiş 2017 (selinc.com/api/download/6377): yalnız giriş ve sonuç bölümleri okundu. Nikolaidis 2018 ve Basler 67
+yazısı açılamadı.
+
+**1. Dağıtımda mesafe rölesi.** Seyrek kullanılır [P s.14]: gerilim ölçümü ister (pahalı), hatlar kısa (%80 ile %120
+erişim arası onlarca-yüzlerce miliohm olabilir), hata direnci daha etkili, X/R düşük olunca mho dairesi yük bölgesine
+yatar. Yine de DG'li fiderlerde kullanılmış [S]: erişimi kaynağa göre değişmez, kendiliğinden yönlü. [S]'nin şeması:
+hızlı 50 yerine quadrilateral (ilk sigortaya kadar empedansın %80'i), düşük ayarlı 50 yerine mho, 51 kalır ama mho
+izin verince çalışır. DG röle ile hata **arasındaysa** (infeed) görünen empedans büyür, röle kısa görür.
+İletimde tipik bölgeler [P s.13]: 1: %80, ek gecikme yok; 2: %120-150, örneğin 500 ms; 3: %210+, 1500 ms.
+
+**2. Röle tipleri.** Soru 71 tablosu. Dağıtımda: 50/51 ana, 67 birden çok kaynakta, 21 DG'li/uzun fiderde, 87 iki uç +
+haberleşme varsa.
+
+**3. 51 / 67.** 51 yalnız büyüklüğe bakar; 67 gerilimi referans alıp yöne de bakar (faz için pozitif, toprak için negatif
+ya da sıfır bileşen gerilimi) [P s.10]. Bizim devrenin iki kaynaklı hâlinde (iki uç eşit, 0.5 ohm) öndeki BARA2 hatası
+da arkadaki hata da röleden 1618 A geçirir (hesap): 51 ayıramaz, 67 ayırır.
+
+**4. Mho / quadrilateral.** Mho: hat açısında tek daire, ayarı erişim + açı. Quadrilateral: reaktans çizgisi (erişim) +
+direnç sınırları + yön; R ve X ayrı ayarlanır. Kısa hatta quadrilateral daha çok hata direnci görür [C]; faz hatasında
+mho, toprak hatasında mho + quadrilateral iletimin çoğu için yeterli bulunmuş [C].
+
+**Bizim devrede (fazör hesabı; tek kaynak, yük ihmal, sade mho; PSCAD'de koşturulmadı).** Hat 4.472 ohm / 63.4 derece,
+yük 79.4 ohm. Bölge 1 = %80 = 3.578 ohm; mho merkezi 0.8 + j1.6, yarıçap 1.789.
+
+| hata yeri | mho'nun gördüğü en büyük Rf | aynısı 1 km hatta (0.2 + j0.4) |
+|---|---|---|
+| %10 | 1.93 ohm | 0.19 ohm |
+| %40 | 1.79 ohm | 0.18 ohm |
+| %60 | 1.20 ohm | 0.12 ohm |
+| %75 | 0.41 ohm | 0.04 ohm |
+
+%40'ta 5 ohm'luk hata: mho görmez; X 3.2, R 8 ohm quadrilateral görür (R 8 bizim seçim; [S] üst sınır olarak X'in 5
+katını veriyor). Kaynak 0.5 -> 5 ohm: akım 1618 -> 864 A, empedans hep 4.472 ohm. Infeed: hattın ortasında röle akımı
+kadar akım basan kaynak varsa %75'teki hata %100'de görünür.
+
+**Netto'nun sorusuna kaynaklı cevap [S]:** TD tipik olarak en büyük hata akımında **300 ms koordinasyon payı** verecek
+şekilde seçilir (modern rölede pay azaltılabilir); bizde bu hesap yok. Pickup: yükün en az 1.3 katı, Hydro One'da tipik
+2 katı, hat sonu hatasının 1/2-1/3'ünden küçük -> bizim 200 A uygun (98 A, 1618 A). 50: yükün 4-6 katı, bara hatasının
+yarısından küçük.
+
+**PSCAD parçaları:** l2l_imp / l2g_imp (empedans), mho_circle, trip_polygon (quadrilateral), dir_neg32. Hazır bir faz
+yön (67) bloğu Protection grubunda görünmüyor. Önerilen sıra: (A) mho, (B) quadrilateral, Rf 0 / 1 / 5 ohm ile
+karşılaştır, (C) ikinci kaynak: 51 / 67, (D) infeed. Dorukhan'ın 6. (yön) ve 7. (mesafe) dersleri aynı konular.
+
+## 88. Kaç zone olur? Bara sayısına göre mi değişir? (30 Kasım 2026)
+
+**Hayır, bara sayısına göre değişmez.** Zone sayısı rölenin bir ayarıdır. Yaygın kullanım ileri yönde **3 zone**,
+bazen bir de geriye bakan zone. Her zone iki şeyden oluşur: **ne kadar uzağa baktığı (reach)** ve **ne kadar
+beklediği (gecikme)**.
+
+| Zone | Nereye kadar bakar | Gecikme | Neden |
+|---|---|---|---|
+| Zone 1 | korunan hattın ~%80'i | yok (anında) | hat sonunu kesin görmemek için %20 pay (ölçüm hatası, CT/VT) |
+| Zone 2 | hattın %120–150'si | ~0.3–0.5 s | Zone 1'in bıraktığı son %20'yi kapatır, bir sonraki hattın başına taşar |
+| Zone 3 | sonraki hattın da sonuna kadar (+%20) | ~1 s ve üstü | yedek: komşu hattın rölesi açmazsa |
+
+Zone'ların uzunluğu **hatta göre** ayarlanır (hattın empedansının yüzdesi). Bara sayısı sadece Zone 2 ve Zone 3'ün
+nereye taşacağını belirler.
+
+**Bizim devrede:** tek hat var (kaynak → BARA2), BARA2'nin ötesinde başka hat yok. Bu yüzden anlamlı olanlar
+Zone 1 (%80 = 3.58 ohm) ve Zone 2 (%120–150). Zone 3'ün koruyacağı bir "sonraki hat" yok. Önce Zone 1'i
+kuruyoruz: %40'taki hatayı anında açmalı, BARA2'deki hatayı (%100) açmamalı. O hatayı Zone 2 (gecikmeli) ya da
+şimdilik 51 rölesi açar.
+
+**Dağıtımda:** hatlar kısa ve radyal (tek yönden beslenir), sık sık 2–3 zone kullanılır. Zone 3 uzun olunca yük
+akımını hata sanabilir (load encroachment, Soru-Cevap 87).
+
+## 89. Zone 1 9.5 ms'de açtı. Yarım çevrim değil mi, FFT bir çevrim beklemiyor mu? (1 Aralık 2026)
+
+**Evet, 9.5 ms yarım çevrimden biraz fazla** (bir çevrim 1/60 s = 16.7 ms, 9.5 / 16.7 = 0.57 çevrim). FFT bir
+çevrimlik pencereye bakar, ama rölenin açması için Z'nin **oturmasını** beklemesi gerekmez. Z dairenin **içine
+girdiği an** açar.
+
+**Neden bu kadar erken giriyor?** Hata anında pencerenin bir kısmı hâlâ hata öncesi (yük akımı ~98 A), bir kısmı
+hata (~3500 A). Hata akımı yük akımının ~35 katı olduğu için pencereye birkaç ms'lik hata girince akım fazörü
+hata akımına yaklaşır. Voltaj da düşer. Z = V / I yük noktasından (81 + j4 ohm) hata noktasına (0.8 + j1.6 ohm)
+doğru yol alır (r21_base, 0.25 ms adımla):
+
+| t [s] | R [ohm] | X [ohm] | dairenin içinde mi |
+|---|---|---|---|
+| 0.5000 | 81.3 | 4.0 | hayır (hata öncesi) |
+| 0.5045 | 11.5 | -2.8 | hayır (geçiş, salınıyor) |
+| 0.5090 | 2.64 | 2.04 | hayır |
+| 0.5105 | 1.83 | 2.31 | **evet** → TRIP21 0.5095 s |
+| ~0.525 | 0.69–0.81 | 1.5–1.6 | evet, oturuyor (bir çevrim sonra) |
+
+Yani röle **geçiş sırasında**, Z daha oturmadan açtı. %40 hatası dairenin tam ortasında olduğu için yol daireye
+erken giriyor. Hata Zone 1 sınırına (%80) yakın olsaydı, Z ancak oturunca, yani yaklaşık bir çevrim sonra girerdi.
+
+**Bunun riski:** geçişteki salınım hat sonundaki bir hatayı da bir anlığına dairenin içine sokabilir (overreach).
+BARA2 denemesinde bu olmadı: en yakın geçiş merkeze 2.24 ohm, yarıçap 1.79 ohm. Gerçek röleler bunu güvenlik
+sayacıyla önler: Z dairenin içinde **birkaç örnek üst üste** kalmalı. PSCAD'in mho_circle bloğunda böyle bir sayaç
+yok, örnek anında açıyor.
+
+**Düzeltme (benim söylediğim):** "9.5 ms Netto'nun beklediği hız" dedim. Bu karışık bir ifadeydi. Netto'nun
+3–5 çevrimi **kesicinin** açma süresi. 9.5 ms ise sadece rölenin karar süresi. Modelde kesici anında açıyor. Gerçekte
+toplam süre ≈ röle (yarım–bir çevrim) + kesici (3–5 çevrim) ≈ 60–100 ms olur. Yine de 51'in 800 ms'sinden çok hızlı.
+
+## 90. Parça 2'deki her parça ne işe yarıyor? (FFT, Mag, Ph, datatap, etiketler) (1 Aralık 2026)
+
+**Amaç:** mesafe rölesi Z = V / I bulmak istiyor. Z kompleks: |Z| = |V| / |I| ve açı(Z) = açı(V) − açı(I). Yani hem
+V'nin hem I'nın **büyüklüğü ve açısı** lazım. Örnek, %40 hatası: |V| = 6.36 kV, |I| = 3.55 kA → |Z| = 1.79 ohm; V ile I
+arasında 63° → Z = 0.81 + j1.6 ohm.
+
+| Parça | Ne yapıyor | Neden |
+|---|---|---|
+| `Vabc`, `Iabc` etiketleri | multimetrenin ölçtüğünü FFT'ye getirir | aynı isim = bağlı, uzun tel yok |
+| FFT | salınan dalgayı iki sayıya çevirir: büyüklük ve açı | dalga dalgaya bölünmez, sayı sayıya bölünür |
+| 3 Phase SLD | tek kablodaki üç fazı A, B, C diye ayırır | Mag1 / Ph1 = A, Mag2 / Ph2 = B, Mag3 / Ph3 = C |
+| Mag (üstte) | fazın büyüklüğü, RMS (kV, kA) | \|V\| / \|I\| |
+| Ph (sağda) | fazın açısı, radyan | açı(V) − açı(I) |
+| "(7)" | her çıkışta 7 sayı: 60, 120 … 420 Hz | bize yalnız 60 Hz lazım |
+| datatap, Index 1 | 7 sayıdan 1.'yi (60 Hz) seçer | ders 1'deki 51'de de aynısı |
+| `VA_m`, `IA_p` … | seçilen sayıya isim verir | Parça 3'te empedans bloğu isimle alır |
+
+**Neden sadece A ve B?** Empedans bloğu (l2l_imp) Z = (Va − Vb) / (Ia − Ib) hesaplar (AB döngüsü). Fazlar arası
+hatalarda (üç fazlı dahil) bu hattın kendi empedansını verir. Gerçek röleler AB, BC, CA için üçünü de hesaplar.
+Toplam 8 sayı (4 büyüklük + 4 açı) → l2l_imp → R ve X → mho dairesi.
+
+## 91. Neden iki faza (A ve B) bakıyoruz? (1 Aralık 2026)
+
+Hata akımı bir **döngü** üzerinden akar, röle o döngünün empedansını ölçmeli. AB hatasında akım A'dan gider, B'den
+döner: döngünün voltajı Va − Vb, akımı Ia − Ib = 2I. Bölünce Z = (Va − Vb) / (Ia − Ib) = uzaklık × hattın ohm'u.
+Sadece Va / Ia dönüş yolunu (B) saymaz, yanlış çıkar.
+
+| Hata tipi | Dönüş yolu | Formül | PSCAD bloğu |
+|---|---|---|---|
+| faz–faz (AB, BC, CA) | diğer faz | (Va − Vb) / (Ia − Ib) | l2l_imp |
+| faz–toprak (AG …) | toprak | Va / (Ia + k0·I0) | l2g_imp |
+| üç fazlı (bizimki) | dengeli | ikisi de doğru | ikisi de |
+
+Biz AB'yi seçtik: hatamız üç fazlı (her döngü aynı Z'yi verir) ve AB hem üç fazlı hem faz–faz hatada doğru; k0 ile
+şimdilik uğraşmıyoruz. Gerçek röle hata tipini bilmediği için 6 döngüyü (AB, BC, CA, AG, BG, CG) aynı anda hesaplar.
+
+## 92. Elle kurulan mesafe rölesinin (r21_hand) grafiği nasıl okunur? (1 Aralık 2026)
+
+Resim: `docs/figures/relay21/r21_hand_40.png` (hata hattın %40'ında, 0.5 s). r21_hand sonucu r21_base ile aynı:
+hata öncesi Z = 81.30 + j4.00 ohm, TRIP21 = BRK 0.5095 s, TRIP51 yok.
+
+**Sol üst (empedans, 0–0.7 s):** 0–0.1 s empedans bloğunun başlangıç değerleri (R 100, X 0; FFT dolmadan
+anlamsız sayı vermesin). 0.1–0.5 s R ≈ 81.3, X ≈ 4.0: hat + yük (2 + 79.35 + j4), yük akımı küçük olduğu için V/I
+büyük. 0.5 s'de hata: ikisi de sıfıra yakın düşer. 0.53–0.55 s sivri sıçramalar: kesici açık, akım sıfıra iniyor,
+V/I anlamsız (gerçek değil).
+
+**Sol alt (490–530 ms):** 501–506 ms geçiş, FFT penceresi yarı eski yarı yeni, X bir an eksiye iniyor. 509.5 ms'de
+R ≈ 2.2, X ≈ 2.3 → dairenin içinde → TRIP21. Sonra kesici açık olduğu için değer 0.81 + j1.6'da oturamıyor.
+
+**Sağ üst (R-X düzlemi):** daire = Zone 1. Kesikli çizgi = hat (0 → 2 + j4); hattaki her hata bu çizginin üstüne
+düşer, dairenin çapı çizginin %80'lik parçası. Turuncu = Z'nin 500–512 ms yolu, sağdan (81 + j4) gelip daireye girer.
+Yeşil = %40 hatasının oturduğu yer (0.81 + j1.6, Zone 1 kapalı koşudan, r21_40_noz1). Mor = BARA2 hatası
+(2.01 + j4), dairenin dışında → Zone 1 açmamalı.
+
+## 93. Mesafe rölesi grafiğini hocaya nasıl anlatırım? (1 Aralık 2026)
+
+Sıra: devre → ayar → grafik (önce R-X düzlemi) → elle hesap → sınırlar. İngilizce konuşma metni:
+
+1. **Circuit:** "We added a distance relay, zone 1 mho, to the same 13.8 kV feeder from the overcurrent lesson. The
+   line is split 40 % / 60 % so we can fault inside zone 1 and at the line end. Vabc and Iabc go through an FFT to
+   phasors, the impedance block computes Z = (Va − Vb) / (Ia − Ib), the mho block trips if Z is inside the circle.
+   51 and 21 trips go through an OR gate to the breaker."
+2. **Setting:** "Zone 1 reaches 80 % of the line, 0.8 × (2 + j4) = 1.6 + j3.2 ohm; that is the circle's diameter, so
+   the centre is 0.8 + j1.6 and the radius 1.789 ohm."
+3. **R-X plane:** "The dashed line is the line impedance. Before the fault the relay sees the load, about 81 + j4 ohm.
+   At 0.5 s Z moves left and enters the circle; it settles at 0.81 + j1.6 ohm, 40 % of the line plus the 0.01 ohm
+   fault. The end-of-line fault, 2 + j4, is outside zone 1." **Time:** "TRIP21 at 509.5 ms, 9.5 ms after the fault."
+4. **Check:** "PSCAD matches the hand calculation: 81.30 + j4.00 before, 0.81 + j1.60 during the fault."
+5. **Limits (söyle, sorulmadan):** trip came during the transient, before the phasor settled, and the PSCAD mho block
+   has no security counter; breaker time not modelled (add 3–5 cycles); ideal CT/VT, primary ohms.
+
+Olası sorular: "Why only AB?" → three-phase fault, all loops see the same Z; a real relay computes six loops.
+"End-of-line fault?" → BARA2 denemesi: zone 1 açmadı, 51 0.806 s'de açtı (zone 2'nin işi). "Next?" → quadrilateral,
+Rf 0 / 1 / 5 ohm karşılaştırması. Toplantıdan önce BARA2 denemesini de koş: "içeride açtı, dışarıda açmadı".
+
+## 94. Grafiğin en basit anlatımı (1 Aralık 2026)
+
+PSCAD grafiği 0–2.5 s ve ±200 ohm gösterirken hiçbir şey görünmüyordu (her şey 0.5 s'de birkaç ms'de oluyor, kesici
+açıldıktan sonraki anlamsız iğneler ölçeği bozuyor). Grafik 0.45–0.6 s'ye yakınlaştırıldı (r21_hand).
+
+**Üst grafik = uzaklık göstergesi.** Büyük sayı: yakında sorun yok; küçük sayı: çok yakında arıza. 0.5 s'den önce
+R21 ≈ 81 ohm (normal, akım yüke gidiyor). 0.5 s'de hata: birkaç ms'de 81'den ~0'a iner. 0.53 s sonrası iğneler:
+kesici açık, akım yok, anlamsız.
+
+**Alt grafik = röle ne yaptı.** BRK 0.51 s'de 1 (hatadan 10 ms sonra kesici açıldı). TRIP21 aynı anda 1 (açan
+mesafe rölesi). TRIP51 hep 0 (51'e iş kalmadı). TRIP21 0.53 s'de 0'a döner ama BRK 1'de kalır: mandal (latch)
+tutuyor.
+
+Tek cümle: hata olunca röle "çok yakında arıza" gördü (81 → ~0) ve 10 ms'de kesiciyi açtı.

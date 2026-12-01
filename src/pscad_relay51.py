@@ -24,7 +24,7 @@ W = 2 * math.pi * F0
 Y1, Y2, Y3 = 13, 33, 46              # rows: power circuit, relay, output channels
 
 
-def build(pscad, name, pickup=5.0, td=1.0, rf=0.01, fault=1, latch=1, tfault=0.5, dur=2.5, fdur=100.0, tlatch=100.0):
+def build(pscad, name, pickup=5.0, td=1.0, rf=0.01, fault=1, latch=1, tfault=0.5, dur=2.5, fdur=100.0, tlatch=100.0, notes=1):
     os.makedirs(WORK, exist_ok=True)
     if name in [p["name"] for p in pscad.projects()]:
         pscad.project(name).unload()
@@ -113,20 +113,21 @@ def build(pscad, name, pickup=5.0, td=1.0, rf=0.01, fault=1, latch=1, tfault=0.5
     for x, l1, l2 in ((7, "Source", "13.8 kV, X = 0.5 ohm"), (14, "Breaker", "BRK"), (22, "CT", "measures Iabc"),
                       (32, "Line", "2 + j4 ohm"), (42, "Fault", "three-phase, at BUS2"), (52, "Load", "2.4 MW")):
         note(x, Y1 - 5, l1, l2)
-    # what each part is for, above its title (short lines: neighbours are only 7-10 squares apart)
-    for x, l1, l2 in ((7, "the grid behind", "limits the current"), (14, "the switch", "opens if BRK = 1"),
-                      (22, "measures current", "sent out as Iabc"), (32, "= 4.47 ohm, 63 deg", "~10 km feeder"),
-                      (42, "short circuit", "on at 0.5 s"), (52, "the customers", "~98 A normally")):
-        note(x, Y1 - 8, l1, l2)
     for x, l1, l2 in ((8, "Phase A", "current [kA]"), (14, "Ideal CT", "200:5"), (22, "FFT", "60 Hz RMS"),
                       (30, "60 Hz", "magnitude [A]"), (37, "51 relay", "pickup, time dial"), (45, "Latch", "trip stays 1")):
         note(x, Y2 - 7, l1, l2)
-    for x, l1, l2 in ((8, "picks phase A", "from Iabc"), (14, "kA x 1000 / 40", "= x 25"),
-                      (22, "size of the", "60 Hz wave"), (30, "Irelay", "2.45 A -> 40.4 A"),
-                      (37, "5 A, TD 1,", "very inverse"), (45, "holds trip at 1", "(like relay 86)")):
-        note(x, Y2 - 10, l1, l2)
-    note(30, Y1 - 11, "Relay lesson 1: overcurrent relay (51) on a 13.8 kV feeder",
-         "the rows are linked by name: Iabc (CT to relay), BRK (relay to breaker)")
+    if notes:                                    # notes=0: titles only, for a clean picture (e.g. an email)
+        # what each part is for, above its title (short lines: neighbours are only 7-10 squares apart)
+        for x, l1, l2 in ((7, "the grid behind", "limits the current"), (14, "the switch", "opens if BRK = 1"),
+                          (22, "measures current", "sent out as Iabc"), (32, "= 4.47 ohm, 63 deg", "~10 km feeder"),
+                          (42, "short circuit", "on at 0.5 s"), (52, "the customers", "~98 A normally")):
+            note(x, Y1 - 8, l1, l2)
+        for x, l1, l2 in ((8, "picks phase A", "from Iabc"), (14, "kA x 1000 / 40", "= x 25"),
+                          (22, "size of the", "60 Hz wave"), (30, "Irelay", "2.45 A -> 40.4 A"),
+                          (37, "5 A, TD 1,", "very inverse"), (45, "holds trip at 1", "(like relay 86)")):
+            note(x, Y2 - 10, l1, l2)
+        note(30, Y1 - 11, "Relay lesson 1: overcurrent relay (51) on a 13.8 kV feeder",
+             "the rows are linked by name: Iabc (CT to relay), BRK (relay to breaker)")
     note(3, Y3 - 3, "Output channels", None)
     prj.parameters(time_duration=str(dur), time_step="50", sample_step="250", PlotType="OUT",
                    output_filename=name + ".out")
@@ -139,7 +140,7 @@ if __name__ == "__main__":
     name = sys.argv[1]
     kw = dict(a.split("=") for a in sys.argv[2:])
     run = int(kw.pop("run", 1))
-    kw = {k: (int(v) if k in ("fault", "latch") else float(v)) for k, v in kw.items()}
+    kw = {k: (int(v) if k in ("fault", "latch", "notes") else float(v)) for k, v in kw.items()}
     pscad = mhi.pscad.application()
     if not pscad.licensed():
         pscad.get_certificate(list(pscad.get_available_certificates().values())[0])
