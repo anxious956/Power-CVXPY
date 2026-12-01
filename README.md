@@ -210,7 +210,8 @@ docs/       PLAN.md   project plan, milestones, deliverables, target venues
             LONG_LINES.md    the longer-lines detection study, pre-registered, with results (done 31 Oct 2026)
             TEAM_BRIEF.md   onboarding note for the team (September; status header added 19 Oct)
             notes/    SORULAR_CEVAPLAR.md (the project's Q&A, Turkish), step3_for_taylor.md (write-up and draft email, deferred),
-                      taylor_matrix_note.md (note to the author on the Fig. 3 matrix, not sent)
+                      taylor_matrix_note.md (note to the author on the Fig. 3 matrix, not sent),
+                      dorukhan_reading_work.md (relay reading notes, lessons 1–8 of 12)
 ```
 
 ## Reading order
@@ -248,6 +249,10 @@ Completed items are listed in [archive/README.md](archive/README.md). What is op
     not started (needs a grid-forming inverter model in PSCAD).
 12. The write-up for Prof. Taylor ([docs/notes/step3_for_taylor.md](docs/notes/step3_for_taylor.md)): **deferred** on 18 Oct 2026
     (the team works on its own for now); kept current, not to be sent yet.
+13. **Relay fundamentals first** (Prof. Taylor, 3 Nov 2026; multi-inverter and grid-forming work waits behind this):
+    what a relay is, its types and settings, and a small circuit with a relay in PSCAD. In progress: the 51 relay
+    circuit built by hand in PSCAD (PR #72, `pscad/relay/`); relay reading notes, lessons 1–8 of 12
+    ([docs/notes/dorukhan_reading_work.md](docs/notes/dorukhan_reading_work.md)).
 
 ## License
 
